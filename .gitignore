@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+.env
+config.local.toml
+cqquant-settings.local.json
+cqquant-settings.local.tmp
+data/raw/
+output/

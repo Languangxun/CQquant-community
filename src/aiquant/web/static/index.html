@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CQquant-community · TERMINAL</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="cmdbar">
+  <span class="prompt mono">&gt;</span>
+  <input id="cmdInput" class="cmd-input mono" value="CQ TOP" spellcheck="false"
+         aria-label="命令:输入 TOP / GP 代码 / TRD / SYS 后按回车或 GO">
+  <span class="cursor" aria-hidden="true"></span>
+  <span class="cmd-right mono" id="clock">--:--:--</span>
+  <button id="goBtn" class="keycap key-green mono" type="button">&lt;GO&gt;</button>
+</header>
+
+<div class="tape" aria-label="行情带">
+  <div class="tape-window"><div class="tape-track" id="tapeTrack"><span class="tape-empty">LOADING TAPE …</span></div></div>
+</div>
+
+<main id="main">
+  <!-- 1) TOP 概览 -->
+  <section class="page active" id="page-top">
+    <div class="titlebar">
+      <span class="tb-name">CQquant-community · <span class="zh">总览</span></span>
+      <span class="tb-note mono" id="topNote">TOP · --</span>
+    </div>
+    <div class="stat-grid" id="statGrid">
+      <div class="stat"><div class="stat-label">总资产 <span class="mono">ASSET</span></div><div class="stat-value mono" id="stAsset">--</div><div class="stat-sub" id="stAssetSub">—</div></div>
+      <div class="stat"><div class="stat-label">总收益 <span class="mono">RETURN</span></div><div class="stat-value mono" id="stReturn">--</div><div class="stat-sub" id="stReturnSub">—</div></div>
+      <div class="stat"><div class="stat-label">最大回撤 <span class="mono">MAX DD</span></div><div class="stat-value mono" id="stDd">--</div><div class="stat-sub" id="stDdSub">—</div></div>
+      <div class="stat"><div class="stat-label">交易 <span class="mono">TRADES</span></div><div class="stat-value mono" id="stTrades">--</div><div class="stat-sub" id="stTradesSub">—</div></div>
+    </div>
+
+    <div class="section-head"><span class="sh-name">净值曲线 <span class="mono">GP · EQUITY</span></span><span class="sh-note" id="equityNote">收盘估值 · T 信号 T+1 成交</span></div>
+    <div class="panel chart-panel" id="equityChart"></div>
+
+    <div class="section-head"><span class="sh-name">标的一览 <span class="mono">UNIVERSE</span></span><span class="sh-note">按区间涨幅降序 · 点击看详情 <span class="mono">&lt;GO&gt;</span></span></div>
+    <div class="panel" id="universeTable" role="table" aria-label="标的一览"></div>
+    <p class="footnote" id="topFootnote">合成数据演示,不构成投资建议。</p>
+  </section>
+
+  <!-- 2) GP 详情 -->
+  <section class="page" id="page-detail">
+    <div class="titlebar">
+      <span class="tb-name mono" id="detailTitle">GP · DES</span>
+      <span class="tb-note mono" id="detailNote">DES · --</span>
+    </div>
+    <div class="srcbar mono" id="detailSrc">SOURCE · --</div>
+    <h2 class="detail-name" id="detailName">--</h2>
+    <div class="quote-line">
+      <span class="quote-now mono" id="detailLast">--</span>
+      <span class="quote-delta mono" id="detailDelta">--</span>
+      <span class="quote-pct mono" id="detailPct">--</span>
+    </div>
+    <div class="quote-sub mono" id="detailSub">日涨跌 · 前值 --</div>
+    <div class="section-head"><span class="sh-name">收盘走势 <span class="mono">GP · CLOSE</span></span><span class="sh-note" id="detailChartNote">琥珀折线 · 右轴最新值</span></div>
+    <div class="panel chart-panel" id="detailChart"></div>
+
+    <div class="section-head"><span class="sh-name">区间统计 <span class="mono">FIELDS</span></span><span class="sh-note">由实际 K 线与成交推出</span></div>
+    <div class="panel field-table" id="detailFields"></div>
+
+    <div class="section-head"><span class="sh-name">口径说明 <span class="mono">NOTES</span></span></div>
+    <div class="panel notes" id="detailNotes"></div>
+
+    <div class="section-head"><span class="sh-name">外部预测 <span class="mono">PREDICT</span></span><span class="sh-note">当前时点快照 · 非回测信号</span></div>
+    <div class="panel set-panel">
+      <div class="set-actions">
+        <button class="keycap key-green mono" id="detailPredBtn" type="button">平台预测 &lt;GO&gt;</button>
+        <button class="keycap key-yellow mono" id="detailLocalBtn" type="button">本地 predect</button>
+        <span class="set-msg">Key 与本地命令在 SYS 页配置;平台按条计费。</span>
+      </div>
+      <pre class="out mono" id="detailPredOut">未调用。点击上方按钮取当前标的的外部预测。</pre>
+    </div>
+
+    <div class="action-row">
+      <button class="keycap key-red mono" id="cancelBtn" type="button">CANCEL</button>
+      <span class="action-hint">返回总览</span>
+      <span class="spacer"></span>
+      <button class="keycap key-green mono" id="detailGoTrades" type="button">TRD &lt;GO&gt;</button>
+    </div>
+  </section>
+
+  <!-- 3) TRD 交易与持仓 -->
+  <section class="page" id="page-trades">
+    <div class="titlebar">
+      <span class="tb-name">交易与持仓 · <span class="mono">TRD</span></span>
+      <span class="tb-note mono" id="tradesNote">TRD · --</span>
+    </div>
+    <div class="section-head"><span class="sh-name">当前持仓 <span class="mono">POSITIONS</span></span><span class="sh-note" id="posNote">—</span></div>
+    <div class="panel" id="positionsTable"></div>
+    <div class="section-head"><span class="sh-name">成交记录 <span class="mono">FILLS</span></span><span class="sh-note" id="fillsNote">—</span></div>
+    <div class="panel scroll-panel" id="tradesTable"></div>
+    <div class="section-head"><span class="sh-name">订单日志 <span class="mono">JOURNAL</span></span><span class="sh-note">REQUESTED → VALIDATED → FILLED</span></div>
+    <div class="panel scroll-panel" id="journalList"></div>
+  </section>
+
+  <!-- 4) SYS 系统与参数 -->
+  <section class="page" id="page-sys">
+    <div class="titlebar">
+      <span class="tb-name">系统与参数 · <span class="mono">SYS</span></span>
+      <span class="tb-note mono">PDFU · FRAMEWORK</span>
+    </div>
+    <div class="section-head"><span class="sh-name">数据源 <span class="mono">DATA SOURCE</span></span><span class="sh-note">合成 / 本地 CSV / 远程行情 API</span></div>
+    <div class="panel set-panel">
+      <div class="set-grid">
+        <label><span>类型 TYPE</span>
+          <select id="srcType" class="mono">
+            <option value="synthetic">合成数据(本地种子)</option>
+            <option value="csv">本地 CSV 目录</option>
+            <option value="remote">远程行情 API(观潮只读)</option>
+          </select></label>
+        <label><span>远程地址 BASE URL</span><input id="srcBaseUrl" class="mono" value="https://quant.tail6a6cc8.ts.net"></label>
+        <label><span>CSV 目录 CSV DIR</span><input id="srcCsvDir" class="mono" placeholder="/path/to/bars"></label>
+      </div>
+      <div class="set-actions">
+        <button class="keycap key-yellow mono" id="srcTestBtn" type="button">测试连接 TEST</button>
+        <span class="set-msg" id="srcTestOut">远程源:GET /health · /api/kline · /api/markets(见站点 /docs)</span>
+      </div>
+      <div class="set-grid">
+        <label><span>搜索标的 SEARCH</span><input id="srcSearchQ" class="mono" placeholder="代码或名称,如茅台 / AAPL / BTC"></label>
+        <label><span>操作</span><button class="keycap key-green mono" id="srcSearchBtn" type="button">搜索 SEARCH &lt;GO&gt;</button></label>
+        <label><span>市场概览 MARKETS</span><button class="keycap key-yellow mono" id="srcMarketsBtn" type="button">拉取 MARKETS</button></label>
+      </div>
+      <div id="srcExtraOut" class="extra-out"><div class="empty">搜索结果与市场列表显示在这里,点代码即加入下方运行参数。</div></div>
+    </div>
+
+    <div class="section-head"><span class="sh-name">策略 <span class="mono">STRATEGY</span></span><span class="sh-note">选择内置策略,或在下方粘贴自定义代码试运行</span></div>
+    <div class="panel set-panel">
+      <div class="set-grid">
+        <label><span>当前策略</span><select id="stratSelect" class="mono"></select></label>
+        <label class="span2"><span>说明</span><input id="stratDesc" class="mono" readonly value="—"></label>
+      </div>
+      <div id="stratParams" class="set-grid"></div>
+      <div class="section-head" style="margin-top:12px"><span class="sh-name">自定义策略代码 <span class="mono">CUSTOM CODE</span></span><span class="sh-note">禁 import / 禁文件网络;仅框架类型与指标可用</span></div>
+      <label class="wide-label"><span>类名 CLASS(可空)</span><input id="customName" class="mono" placeholder="MyStrategy"></label>
+      <textarea id="customCode" class="mono code-editor" spellcheck="false" rows="12" placeholder="class MyStrategy(BaseStrategy):&#10;    name = &quot;my_strategy&quot;&#10;    def generate(self, bars_by_code, ctx=None):&#10;        ..."></textarea>
+      <div class="set-actions">
+        <button class="keycap key-yellow mono" id="customPreviewBtn" type="button">验证并试运行 PREVIEW</button>
+        <button class="keycap key-green mono" id="customSaveBtn" type="button">保存为当前策略 SAVE &lt;GO&gt;</button>
+      </div>
+      <pre class="out mono" id="customOut">未试运行。模板见 examples/custom_strategy.py;粘贴后先 PREVIEW 看信号数。</pre>
+    </div>
+
+    <div class="section-head"><span class="sh-name">外部预测 <span class="mono">PREDICTOR</span></span><span class="sh-note">平台概率(按条计费) + 本地 predect 命令 · 密钥仅存本地</span></div>
+    <div class="panel set-panel">
+      <div class="set-grid">
+        <label><span>平台地址 PLATFORM URL</span><input id="predBaseUrl" class="mono" value="https://quant.tail6a6cc8.ts.net/platform"></label>
+        <label><span>平台 API Key</span><input id="predApiKey" class="mono" type="password" placeholder="sk-... (仅本地保存,接口回掩码)"></label>
+        <label><span>模型列表(免费)</span><button class="keycap key-yellow mono" id="predModelsBtn" type="button">拉模型 MODELS</button></label>
+      </div>
+      <div class="set-actions">
+        <button class="keycap key-yellow mono" id="predBalanceBtn" type="button">查余额 BALANCE</button>
+        <button class="keycap key-green mono" id="predSnapBtn" type="button">预测当前标的 PREDICT &lt;GO&gt;</button>
+        <span class="set-msg">预测按条计费(美股免费);先填 Key 并保存。回测不使用当前概率(防未来函数)。</span>
+      </div>
+      <div class="set-grid">
+        <label class="check-label"><span>启用本地 predect</span><input type="checkbox" id="localCliEnabled"> <span class="check-txt">LOCAL CLI</span></label>
+        <label><span>本地命令模板</span><input id="localCliCmd" class="mono" placeholder="python3 /path/to/predict.py {code}"></label>
+        <label><span>超时秒 TIMEOUT</span><input id="localCliTimeout" class="mono" type="number" min="5" max="300" value="60"></label>
+      </div>
+      <div class="set-actions">
+        <button class="keycap key-yellow mono" id="localTestBtn" type="button">运行本地 predect(首个标的)</button>
+        <span class="set-msg">桌面工具不打包进本仓库;填你本机命令后由本地直接执行取报告。</span>
+      </div>
+      <pre class="out mono" id="predOut">未调用预测。平台模型列表免费;预测快照对上方运行参数中的代码生效。</pre>
+    </div>
+
+    <div class="section-head"><span class="sh-name">经纪商 API <span class="mono">BROKER</span></span><span class="sh-note">币安 / OKX / 长桥 · 密钥仅存本地设置文件(0600)</span></div>
+    <div class="panel set-panel">
+      <div class="set-grid">
+        <label><span>经纪商 BROKER</span>
+          <select id="brokerSelect" class="mono">
+            <option value="none">无(仅回测/模拟)</option>
+            <option value="binance">Binance 现货</option>
+            <option value="okx">OKX</option>
+            <option value="longbridge">长桥 Longbridge(需 SDK)</option>
+          </select></label>
+        <label class="check-label"><span>启用连接</span><input type="checkbox" id="brokerEnabled"> <span class="check-txt">ENABLED</span></label>
+        <label class="check-label"><span>实盘模式</span><input type="checkbox" id="brokerLive"> <span class="check-txt">LIVE(危险)</span></label>
+      </div>
+      <div id="brokerCreds" class="set-grid"></div>
+      <div class="set-actions">
+        <button class="keycap key-yellow mono" id="brokerTestBtn" type="button">测试连接(只读) TEST</button>
+        <button class="keycap key-green mono" id="brokerSaveBtn" type="button">保存设置 SAVE &lt;GO&gt;</button>
+        <button class="keycap key-red mono" id="brokerClearBtn" type="button">清除已存密钥</button>
+      </div>
+      <pre class="out mono" id="brokerOut">未测试。先填凭据并保存,再点 TEST(只读:现金+持仓)。OKX 可用模拟盘;长桥需先装 SDK。</pre>
+      <div class="section-head" style="margin-top:12px"><span class="sh-name">下单 <span class="mono">ORDER</span></span><span class="sh-note">须在设置中启用连接+实盘,并输入 LIVE 确认</span></div>
+      <div class="set-grid">
+        <label><span>代码 CODE</span><input id="ordCode" class="mono" placeholder="BTC/USDT"></label>
+        <label><span>方向 SIDE</span><select id="ordSide" class="mono"><option>BUY</option><option>SELL</option></select></label>
+        <label><span>数量 SHARES</span><input id="ordShares" class="mono" type="number" step="any" placeholder="0.01"></label>
+        <label><span>价格(空=市价)</span><input id="ordPrice" class="mono" type="number" step="any" placeholder="MARKET"></label>
+        <label><span>确认 CONFIRM</span><input id="ordConfirm" class="mono" placeholder="输入 LIVE"></label>
+        <label><span>操作</span><button class="keycap key-red mono" id="ordBtn" type="button">下单 ORDER</button></label>
+      </div>
+    </div>
+
+    <div class="set-actions" style="margin-top:12px">
+      <span class="set-msg" id="settingsMsg">全部设置保存在本地(不进 git);密钥接口只回掩码。</span>
+      <button class="keycap key-green mono" id="settingsSaveBtn" type="button">保存全部设置 SAVE ALL &lt;GO&gt;</button>
+    </div>
+
+    <div class="section-head"><span class="sh-name">运行参数 <span class="mono">PARAMS</span></span><span class="sh-note">修改后按 <span class="mono">&lt;GO&gt;</span> 重新回测</span></div>
+    <form class="panel param-form" id="paramForm">
+      <label><span>标的(逗号分隔)</span><input class="mono" name="codes" value="sh600519,hk:00700,us:AAPL,crypto:BTC/USDT"></label>
+      <label><span>本金<span class="mono"> CAPITAL</span></span><input class="mono" name="capital" type="number" step="1000" min="1000" value="100000"></label>
+      <label><span>交易日<span class="mono"> DAYS</span></span><input class="mono" name="days" type="number" min="20" max="750" value="250"></label>
+      <label><span>种子<span class="mono"> SEED</span></span><input class="mono" name="seed" type="number" value="42"></label>
+      <label><span>快线<span class="mono"> FAST</span></span><input class="mono" name="fast" type="number" min="2" max="60" value="5"></label>
+      <label><span>慢线<span class="mono"> SLOW</span></span><input class="mono" name="slow" type="number" min="3" max="120" value="20"></label>
+      <label><span>目标仓位%<span class="mono"> ORDER%</span></span><input class="mono" name="order_pct" type="number" step="1" min="1" max="50" value="20"></label>
+      <label><span>最大持仓数<span class="mono"> MAX POS</span></span><input class="mono" name="max_positions" type="number" min="1" max="12" value="5"></label>
+      <label><span>单票上限%<span class="mono"> MAX%</span></span><input class="mono" name="max_position_pct" type="number" step="1" min="1" max="100" value="20"></label>
+      <div class="param-actions">
+        <span class="form-msg" id="formMsg">合成数据模式</span>
+        <button class="keycap key-green mono" type="submit">RUN &lt;GO&gt;</button>
+      </div>
+    </form>
+
+    <div class="section-head"><span class="sh-name">框架档案 <span class="mono">PROFILE</span></span><span class="sh-note">状态与口径</span></div>
+    <div class="panel field-table" id="profileFields"></div>
+
+    <div class="section-head"><span class="sh-name">键位图例 <span class="mono">KEYS</span></span></div>
+    <div class="panel key-legend mono">
+      <span><span class="keycap key-yellow">F1</span> 分区</span>
+      <span><span class="keycap key-green">GO</span> 执行</span>
+      <span><span class="keycap key-red">CANCEL</span> 返回</span>
+      <span class="dim" id="aboutLine">CQquant-community</span>
+    </div>
+    <p class="footnote">命令示例:<span class="mono">TOP</span> 总览 · <span class="mono">GP sh600519</span> 标的详情 · <span class="mono">TRD</span> 交易 · <span class="mono">SYS</span> 参数。数字与代码为等宽字体,中文为系统黑体。</p>
+  </section>
+</main>
+
+<nav class="fnbar" aria-label="功能页">
+  <button type="button" class="fn-btn active" data-page="top"><span class="fn-num mono">1</span><span class="fn-code mono">TOP</span><span class="fn-zh">总览</span></button>
+  <button type="button" class="fn-btn" data-page="detail"><span class="fn-num mono">2</span><span class="fn-code mono">GP</span><span class="fn-zh">详情</span></button>
+  <button type="button" class="fn-btn" data-page="trades"><span class="fn-num mono">3</span><span class="fn-code mono">TRD</span><span class="fn-zh">交易</span></button>
+  <button type="button" class="fn-btn" data-page="sys"><span class="fn-num mono">4</span><span class="fn-code mono">SYS</span><span class="fn-zh">系统</span></button>
+</nav>
+<div class="errbar mono" id="errbar" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

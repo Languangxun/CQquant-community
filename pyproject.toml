@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cqquant-community"
+version = "0.1.0"
+description = "Open-source community skeleton for a quant research / paper-trading framework (no strategies, no broker, no keys)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "ai-quant contributors" }]
+keywords = ["quant", "backtest", "paper-trading", "framework"]
+# Core is standard-library only by design, so it runs on a Raspberry Pi / CI.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+cqquant-demo = "aiquant.cli:main"
+cqquant-web = "aiquant.web.app:main"
+# legacy aliases (import package name stays `aiquant` for compatibility)
+aiquant-demo = "aiquant.cli:main"
+aiquant-web = "aiquant.web.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aiquant = ["web/static/*.html", "web/static/*.css", "web/static/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
