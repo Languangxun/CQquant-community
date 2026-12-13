@@ -14,7 +14,7 @@ const arrow = (v) => v > 0 ? "▲" : (v < 0 ? "▼" : "●");
 
 /* ---------- charts (SVG, amber line, dotted grid, right-axis last label) ---------- */
 function lineChart(series, opts = {}) {
-  const W = 920, H = opts.height || 230, P = {l: 8, r: 64, t: 10, b: 22};
+  const W = 920, H = opts.height || 230, P = {l: 8, r: 82, t: 10, b: 22};
   const vals = series.filter((v) => v != null && !isNaN(v));
   if (vals.length < 2) return `<div class="empty">NO DATA</div>`;
   const dates = opts.dates || [];

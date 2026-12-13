@@ -85,6 +85,29 @@ def test_buy_on_last_day_never_fills():
     assert len({t.date for t in result.trades}) >= 1
 
 
+def test_multi_calendar_equity_not_zero_marked():
+    """A held code with no bar on day T keeps last close in equity."""
+    class AlwaysBuy(BaseStrategy):
+        name = "always_buy_mc"
+
+        def generate(self, bars_by_code, ctx=None):
+            if ctx["date"] == "2024-01-02":
+                return [Signal(code="AAA", action="BUY", score=1,
+                               signal_date=ctx["date"])]
+            return []
+
+    a = [Bar(code="AAA", date=d, open=10, high=10, low=10, close=10, vol=1)
+         for d in ("2024-01-02", "2024-01-04")]
+    b = [Bar(code="BBB", date=d, open=5, high=5, low=5, close=5, vol=1)
+         for d in ("2024-01-03", "2024-01-05")]
+    result = run_backtest(MemoryProvider({"AAA": a, "BBB": b}), AlwaysBuy(),
+                          cfg=FrameworkConfig(capital=100_000,
+                                              min_order_amount=0))
+    by_date = dict(result.equity_curve)
+    # 2024-01-03: AAA has no bar, but its position must not vanish to 0.
+    assert by_date["2024-01-03"] > 90_000
+
+
 # ---------- risk / account ----------
 def test_risk_rejects_over_max_positions_and_bad_price():
     acct = PaperAccount(cash=100_000)

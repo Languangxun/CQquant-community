@@ -73,11 +73,16 @@ class BacktestEngine:
         equity = []
         cursor = {c: 0 for c in bars_by_code}  # bars strictly before today
 
+        last_prices = {}  # forward-filled closes for multi-calendar marking
         for today in dates:
             prices = {}
             for c, m in by_code_date.items():
                 if today in m:
                     prices[c] = m[today].close
+                    last_prices[c] = m[today].close
+            # Markets trade on different calendars: a code with no bar
+            # today keeps its last close instead of being marked at 0.
+            prices = dict(last_prices)
 
             # 1) execute pending signals at today's open
             for sig in pending.pop(today, []):
